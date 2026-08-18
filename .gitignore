@@ -43,3 +43,7 @@ yarn-error.*
 
 # assignment brief (not part of the app)
 *.docx
+
+# IDE (local Android Studio / IntelliJ — not part of the take-home)
+.idea/
+*.iml

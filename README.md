@@ -10,14 +10,14 @@ Node **22.13+** or **24+** (React Native 0.86 does not officially support Node 2
 
 ```bash
 cp .env.example .env   # optional: EXPO_PUBLIC_GITHUB_TOKEN
-npm install
-npm run start          # then press i / a, or scan the QR with Expo Go
+yarn install           # or: npm install
+yarn ios               # Expo Go on the iOS simulator
+yarn android           # Expo Go on an Android emulator
 ```
 
-iOS simulator: `npm run ios`  
-Android emulator: `npm run android`
+Or `yarn start` and press `i` / `a`, or scan the QR with Expo Go (SDK 57).
 
-Typecheck: `npm run typecheck`
+Typecheck: `yarn typecheck`
 
 ### Optional GitHub token
 
@@ -25,23 +25,16 @@ Unauthenticated Search API is **10 requests/minute**. A classic PAT in `EXPO_PUB
 
 ## APK
 
-Preview profile produces an installable APK via EAS:
+Release APK is attached to [GitHub Releases](https://github.com/AndriyPerets/github-explorer/releases) (`app-release.apk`).
+
+Rebuild locally (JDK 17 + Android SDK):
 
 ```bash
-npm i -g eas-cli
-eas login
-eas build -p android --profile preview
-```
-
-Attach the artifact to a GitHub Release, or drop the URL in this README.
-
-Local release APK (needs JDK 17 and Android SDK):
-
-```bash
-npx expo prebuild --platform android
-cd android && ./gradlew assembleRelease
+yarn apk
 # android/app/build/outputs/apk/release/app-release.apk
 ```
+
+Or EAS: `eas build -p android --profile preview`.
 
 ## What it does
 
@@ -59,7 +52,7 @@ Page 2+ uses the same endpoint with `page=` for infinite scroll. GitHub caps sea
 
 | Choice | Why |
 | --- | --- |
-| **Expo SDK 57 + RN 0.86 New Architecture** | Same React Native the assignment asks for, with a path to APK (`prebuild` / EAS) and faster iteration than a raw CLI app. |
+| **Expo SDK 57 + RN 0.86 New Architecture** | Same React Native the assignment asks for, with a path to APK (`prebuild` / Gradle) and faster iteration than a raw CLI app. |
 | **TypeScript strict** | `strict`, `noImplicitOverride`, `noUnusedLocals/Parameters`. Zod at the network boundary so runtime JSON cannot silently become `any`. |
 | **expo-router** | File-based screens, typed routes, stack for Search → Detail. |
 | **TanStack Query** | Request dedupe, cancellation, retries, stale-while-revalidate. Persist to AsyncStorage for offline. |
@@ -86,18 +79,17 @@ Screens do not call `fetch`. Features own UX; `src/api` owns HTTP and parsing.
 
 ## Performance
 
-- **List:** FlashList v2 + `memo` rows. Layout styles are static; only colors are applied per theme. Avatars use `recyclingKey={repo.id}`.
-- **Network:** 400ms debounce, `staleTime` 5 min, abort via `signal`, no refetch-on-focus spam (Search API budget).
-- **Memory:** persist only successful queries; 100-item pages instead of mounting a `ScrollView` of Views.
-- **Startup:** no custom fonts, no splash work beyond Expo defaults, providers are small.
+FlashList v2 + memoized rows + `expo-image` recycling. JS FPS measured on iPhone 16 simulator (Expo Go 57) with an rAF HUD (`src/components/FpsHud.tsx`, `__DEV__` only).
 
-### How to capture metrics for review
+Empty search — **60 FPS**:
 
-1. iOS: `npm run ios` → React Native DevTools → Performance.
-2. Scroll the `react-native` results list; look for JS FPS near 60 and no long commit spikes on bind.
-3. Android: same via DevTools, or `adb shell dumpsys gfxinfo com.andriyperets.githubexplorer`.
+![Empty search at 60 FPS](docs/perf/01-search-home.png)
 
-I did not paste synthetic screenshots. Numbers from a reviewer's device are the ones that matter; the code is set up so those traces stay clean.
+100 results for `react-native` (`per_page=100`) — **60–61 FPS**:
+
+![Search results list at 61 FPS](docs/perf/02-search-results.png)
+
+Notes and how to re-run: [`docs/perf/NOTES.md`](docs/perf/NOTES.md).
 
 ## UX / polish
 
@@ -115,7 +107,7 @@ I did not paste synthetic screenshots. Numbers from a reviewer's device are the 
 - MMKV for persistence (faster than AsyncStorage)
 - Maestro e2e: search → open repo → back
 - Language / stars filters on top of the search query
-- Flipper/DevTools captures checked into `docs/perf/` after a release APK run
+- Android `dumpsys gfxinfo` on a physical device after the release APK
 
 ## Comments
 

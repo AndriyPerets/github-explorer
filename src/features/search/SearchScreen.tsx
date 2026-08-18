@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
-import { useCallback, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,6 +16,7 @@ import { getErrorMessage } from '@/api/client';
 import type { Repository } from '@/api/schemas';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorView } from '@/components/ErrorView';
+import { FpsHud } from '@/components/FpsHud';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useSearchRepos } from '@/hooks/useSearchRepos';
 import { formatAbsoluteCount } from '@/lib/format';
@@ -32,12 +34,27 @@ function renderItem({ item }: ListRenderItemInfo<Repository>) {
   return <RepoListItem repo={item} />;
 }
 
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) {
+    return value[0] ?? '';
+  }
+  return value ?? '';
+}
+
 export function SearchScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [query, setQuery] = useState('');
+  const { q } = useLocalSearchParams<{ q?: string | string[] }>();
+  const [query, setQuery] = useState(() => firstParam(q));
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
+
+  useEffect(() => {
+    const fromLink = firstParam(q);
+    if (fromLink.length > 0) {
+      setQuery(fromLink);
+    }
+  }, [q]);
 
   const {
     items,
@@ -185,6 +202,7 @@ export function SearchScreen() {
         }}
         contentContainerStyle={styles.listContent}
       />
+      <FpsHud />
     </View>
   );
 }
