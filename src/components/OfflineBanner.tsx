@@ -14,7 +14,7 @@ export function OfflineBanner() {
         {
           backgroundColor: colors.surfaceAlt,
           borderBottomColor: colors.border,
-          paddingTop: insets.top > 0 ? 0 : spacing.sm,
+          paddingTop: insets.top + spacing.sm,
         },
       ]}
       accessibilityRole="text"
